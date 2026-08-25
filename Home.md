@@ -7,7 +7,6 @@ graph LR
   subgraph blog
     Article[(ArticleTable)]
     User[(UserTable)]
-    File[(FileTable)]
     Storage[(PublishBucket)]
     API[[Api]]
     ArticleFunction
@@ -21,6 +20,10 @@ graph LR
     ConsoleBucket[(ConsoleBucket)]
   end
 
+  subgraph uploader
+    UploaderAPI[[API]]
+  end
+
   Owner((Owner))
   Internet((Internet))
 
@@ -31,17 +34,17 @@ graph LR
   UserFunction --> User
   API --> ArticleFunction
   API --> UserFunction
-  API --upload--> FileFunction
+  API --->|get| FileFunction
   API -.- AuthClient
   AuthClient ---> IDProvider
   API -- publish --> GenerateFunction
   Article --> GenerateFunction
   User --> GenerateFunction
-  FileFunction --> Storage
+  FileFunction --->|put| Storage
   GenerateFunction --> Storage
-  FileFunction --> File
+  FileFunction --->|get| UploaderAPI
   Storage -.- CDN
-  File -.put event.-> ImageReduceFunction
+  FileFunction --->|invoke| ImageReduceFunction
   Storage --> ImageReduceFunction
   ImageReduceFunction --> Storage
   CDN -- view--- Internet
@@ -63,39 +66,6 @@ graph LR
 |Name    |Hash |
 ## Table: Article
 TODO
-## Table: File
-### Schema
-|AttrName|Type|Key  |
-|--------|----|-----|
-|Key     |S   |Hash |
-|Attr    |S   |Range|
-|UserId  |S   |     |
-|Name    |S   |     |
-|CType   |S   |     |
-|TS      |N   |     |
-|Size    |N   |     |
-|W       |N   |     |
-|H       |N   |     |
-|Status  |S   |     |
-|UserIdx |S   |     |
-### Attributes
-* **Key**: S3 object key. Not reused. randomized string.
-* **Attr**: Attributes of this object
-  * **Orig**: Original file
-  * **Rep:{W}x{H}**: Reduced replica
-* **UserId**: User ID by IDP
-* **UserIdx**: Same as `UserId` when `Attr` is `Orig`. Otherwise, empty.
-* **Name**: Filename
-* **CType**: Content Type
-* **TS**: Created at
-* **Size**: Image size(bytes)
-* **W**,**H**: Widht and height
-* **Status**: reserved|available|deleting|deleted
-### Index: UserIndex
-|AttrName|Key  |
-|--------|-----|
-|UserIdx |Hash |
-|TS      |Range|
 
 ## URL path design
 * **/{User:Id}**: Index
